@@ -1,0 +1,59 @@
+# ============================
+# ChronoGraph AI — Requirements
+# ============================
+
+# --- Web Framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# --- Data & Utilities ---
+python-dotenv==1.0.1
+orjson==3.10.15
+tqdm==4.67.1
+numpy==2.2.3
+pandas==2.2.3
+pydantic==2.10.6
+pydantic-settings==2.8.1
+
+# --- Machine Learning Core ---
+torch==2.6.0
+scikit-learn==1.6.1
+
+# --- Document Extraction ---
+pdfplumber==0.11.4
+python-docx==1.1.2
+
+# --- Embeddings ---
+sentence-transformers==3.4.1
+
+# --- Dimensionality Reduction & Clustering ---
+umap-learn==0.5.7
+hdbscan==0.8.40
+
+# --- Vector Store ---
+faiss-cpu==1.10.0
+
+# --- NLP / Entity Extraction ---
+spacy==3.8.4
+
+# --- Topic Modeling ---
+bertopic==0.16.4
+
+# --- Knowledge Graph ---
+networkx==3.4.2
+python-louvain==0.16
+
+# --- LLM (Ollama local) ---
+ollama==0.4.7
+httpx==0.28.1
+
+# --- Testing ---
+pytest==8.3.5
+pytest-asyncio==0.25.3
+httpx==0.28.1
+
+# --- Security / API ---
+slowapi==0.1.9
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4

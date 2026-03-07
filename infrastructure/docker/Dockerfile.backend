@@ -1,0 +1,59 @@
+# ============================================================
+# ChronoGraph AI — Backend Dockerfile (multi-stage)
+# ============================================================
+
+# ── Stage 1: Dependency builder ──────────────────────────────
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+
+# System deps for building wheels
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc \
+    g++ \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python deps into a separate prefix (for clean copy)
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install --prefix=/install --no-cache-dir -r requirements.txt
+
+# Download spaCy model
+RUN /install/bin/python -m spacy download en_core_web_sm
+
+# ── Stage 2: Runtime image ────────────────────────────────────
+FROM python:3.11-slim AS runtime
+
+WORKDIR /app
+
+# Runtime system deps only
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy installed packages and spaCy model
+COPY --from=builder /install /usr/local
+
+# Copy application code
+COPY backend/ ./backend/
+COPY .env.example ./.env
+
+# Create data directory
+RUN mkdir -p /app/data
+
+# Non-root user for security
+RUN useradd -m -u 1001 chronograph && chown -R chronograph:chronograph /app
+USER chronograph
+
+# Expose FastAPI port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Start server
+CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
