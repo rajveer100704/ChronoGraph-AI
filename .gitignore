@@ -31,12 +31,23 @@ env/
 
 # ── Data / model artifacts ──────────────────────────
 data/
+temp_data/
+test_documents/
+faiss_index/
+neo4j_data/
+redis_data/
+postgres_data/
+ollama_data/
+grafana_data/
+prometheus_data/
 *.faiss
 *.pkl
 *.joblib
 *.pt
 *.pth
 *.bin
+*.db
+*.sqlite
 
 # ── Pytest / coverage ───────────────────────────────
 .pytest_cache/

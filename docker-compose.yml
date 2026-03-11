@@ -21,7 +21,7 @@ services:
       ollama:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -39,7 +39,7 @@ services:
       dockerfile: ../infrastructure/docker/Dockerfile.frontend
     container_name: chronograph_frontend
     ports:
-      - "3000:80"
+      - "3002:80"
     depends_on:
       - backend
     restart: unless-stopped
@@ -74,22 +74,21 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      test: [ "CMD-SHELL", "ollama list" ]
       interval: 30s
       timeout: 10s
       retries: 10
-      start_period: 60s
+      start_period: 120s
     restart: unless-stopped
     networks:
       - chronograph_net
 
   # ─────────────────────────────────────────────
-  # Neo4j — Graph Database (optional profile)
+  # Neo4j — Graph Database
   # ─────────────────────────────────────────────
   neo4j:
     image: neo4j:5.26-community
     container_name: chronograph_neo4j
-    profiles: ["graph-db"]
     ports:
       - "7474:7474"
       - "7687:7687"
@@ -98,6 +97,107 @@ services:
     environment:
       - NEO4J_AUTH=${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-chronograph_secure_pass}
       - NEO4J_PLUGINS=["apoc"]
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # Redis — Task Queue
+  # ─────────────────────────────────────────────
+  redis:
+    image: redis:7.4-alpine
+    container_name: chronograph_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # PostgreSQL — Document Metadata Store
+  # ─────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: chronograph_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=chronograph
+      - POSTGRES_PASSWORD=chronograph_pass
+      - POSTGRES_DB=chronograph_metadata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # Prometheus — Metrics Collection
+  # ─────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: chronograph_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # Grafana — Observability Dashboard
+  # ─────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: chronograph_grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # Celery Worker — Distributed Processing
+  # ─────────────────────────────────────────────
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    container_name: chronograph_worker
+    command: celery -A backend.workers.celery_app worker --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - neo4j
+    restart: unless-stopped
+    networks:
+      - chronograph_net
+
+  # ─────────────────────────────────────────────
+  # Celery Beat — Agent Task Scheduler
+  # ─────────────────────────────────────────────
+  beat:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    container_name: chronograph_beat
+    command: celery -A backend.workers.celery_app beat --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - worker
     restart: unless-stopped
     networks:
       - chronograph_net
@@ -111,6 +211,12 @@ volumes:
   ollama_data:
     driver: local
   neo4j_data:
+    driver: local
+  redis_data:
+    driver: local
+  postgres_data:
+    driver: local
+  grafana_data:
     driver: local
 
 # ─────────────────────────────────────────────

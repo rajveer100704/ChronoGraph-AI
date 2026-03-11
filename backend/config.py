@@ -46,10 +46,22 @@ class Settings(BaseSettings):
     # ── CORS ──────────────────────────────────────────────
     frontend_origin: str = Field("http://localhost:3000", alias="FRONTEND_ORIGIN")
 
-    # ── Neo4j (optional) ──────────────────────────────────
+    # ── Neo4j ─────────────────────────────────────────────
     neo4j_uri: str = Field("bolt://localhost:7687", alias="NEO4J_URI")
     neo4j_user: str = Field("neo4j", alias="NEO4J_USER")
-    neo4j_password: str = Field("password", alias="NEO4J_PASSWORD")
+    neo4j_password: str = Field("chronograph_secure_pass", alias="NEO4J_PASSWORD")
+
+    # ── Redis / Celery ────────────────────────────────────
+    redis_url: str = Field("redis://localhost:6379/0", alias="REDIS_URL")
+    celery_broker_url: str = Field("redis://localhost:6379/0", alias="CELERY_BROKER_URL")
+    celery_result_backend: str = Field("redis://localhost:6379/0", alias="CELERY_RESULT_BACKEND")
+    graph_cache_ttl: int = Field(3600, alias="GRAPH_CACHE_TTL") # 1 hour
+
+    # ── PostgreSQL (Metadata) ──────────────────────────────
+    postgres_url: str = Field("postgresql://chronograph:chronograph_pass@localhost:5432/chronograph_metadata", alias="POSTGRES_URL")
+
+    # ── Prometheus ────────────────────────────────────────
+    prometheus_multiproc_dir: str = Field("./data/prometheus", alias="PROMETHEUS_MULTIPROC_DIR")
 
     # ── Logging ───────────────────────────────────────────
     log_level: str = Field("INFO", alias="LOG_LEVEL")
@@ -61,6 +73,7 @@ class Settings(BaseSettings):
             Path(self.graph_json_path).parent,
             Path(self.summaries_path).parent,
             Path(self.topics_path).parent,
+            Path("./data/uploads"),
         ]
         for p in paths:
             p.mkdir(parents=True, exist_ok=True)

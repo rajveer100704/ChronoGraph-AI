@@ -1,0 +1,79 @@
+# ChronoGraph AI — Project Flow & User Walkthrough
+
+This document provides a high-level overview of the **ChronoGraph AI** architecture and a step-by-step guide for users to leverage its enterprise-grade GraphRAG capabilities.
+
+---
+
+## 🏗️ System Architecture & Data Flow
+
+ChronoGraph AI is built on a distributed, "Memory-First" architecture that treats knowledge not just as a static database, but as an evolving semantic topology.
+
+### 1. Distributed Ingestion Pipeline (The "Input" Flow)
+```mermaid
+graph LR
+    User[User Upload] --> API[FastAPI]
+    API --> Queue[Redis Queue]
+    Queue --> Worker[Celery Worker]
+    Worker --> Ext[Extractor (PDF/DOCX/TXT)]
+    Ext --> Chunk[Semantic Chunker]
+    Chunk --> Embed[SentenceTransformer]
+    Embed --> Vector[FAISS Index (HNSW)]
+    Chunk --> Entity[spaCy Entity Extractor]
+    Entity --> Graph[Neo4j (Knowledge Graph)]
+    Graph --> Temporal[GraphMemory (Temporal Tracking)]
+```
+
+### 2. Hybrid RAG Retrieval (The "Reasoning" Flow)
+```mermaid
+graph TD
+    Query[User Query] --> Filter[Temporal Filter (As-Of Date)]
+    Filter --> Hybrid[Hybrid Retriever]
+    Hybrid --> VS[FAISS Vector Search]
+    Hybrid --> GS[Neo4j Path Discovery]
+    Hybrid --> CS[Community Summaries]
+    VS & GS & CS --> Context[Prompt Context]
+    Context --> LLM[Ollama (Local LLM)]
+    LLM --> Eval[RAGAS Evaluator]
+    Eval --> Answer[Final UI Response]
+```
+
+---
+
+## 👩‍💻 User Walkthrough: How to use ChronoGraph AI
+
+### Step 1: Ingesting Knowledge
+- **Action**: Click the **"Ingest Documents"** button in the sidebar.
+- **What happens**: The system doesn't just "read" the file; it shatters it into semantic chunks and builds a "digital twin" of the information in Neo4j. The status badge will pulse **"PROCESSOR ACTIVE"** until the graph re-clusters itself.
+
+### Step 2: Navigating Semantic Topology
+- **Action**: Switch to the **"Entity Explorer"** tab.
+- **Features**: 
+    - **D3 Visualizer**: Interact with entities and their relationships.
+    - **Community Panel**: On the right, you'll see **Thematic Clusters** detected via the Louvain algorithm. Clicking a cluster highlights that specific knowledge region.
+    - **Research Reports**: Click "Synthesize Report" on a cluster to have the LLM generate a deep-dive analysis of that thematic area.
+
+### Step 3: Traveling Through Time
+- **Action**: Use the **"Knowledge Timeline"** slider at the top.
+- **Scenario**: Want to know what the system "knew" before a specific merger or project launch? 
+    1. Adjust the slider to a past date.
+    2. Toggle the **Clock Icon** (Temporal Reasoning).
+    3. Ask a question.
+- **Result**: The system will ignore any documents ingested *after* that date, providing a perfect historical snapshot of its reasoning.
+
+### Step 4: Monitoring Trends
+- **Action**: Check the **"Knowledge Trends"** widget on the far right.
+- **Insights**: The system tracks **Entity Velocity**. Entities with high velocity represent "Rising Stars"—topics or persons gaining sudden prominence across new documents. 
+
+### Step 5: Intelligent Chat & Validation
+- **Action**: Use the chat interface for complex questions.
+- **Confidence**: Every answer includes **Eval Metrics** (Faithfulness and Relevance scores) at the bottom, ensuring the local LLM isn't hallucinating outside the provided context.
+
+---
+
+## 🛠️ Developer Checklist for Deployment
+1. **Neo4j**: Ensure Browser access at `http://localhost:7474`.
+2. **Prometheus**: Real-time metrics available at `/metrics`.
+3. **Ollama**: Ensure `llama3` (or your configured model) is pulled and running locally.
+
+> [!TIP]
+> **ChronoGraph AI** is designed for high-density information environments (Legal, Insurance, R&D). For best results, ingest multiple documents from the same domain to allow the Louvain algorithm to detect meaningful communities.

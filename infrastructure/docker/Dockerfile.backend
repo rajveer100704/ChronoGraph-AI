@@ -1,8 +1,8 @@
 # ============================================================
-# ChronoGraph AI — Backend Dockerfile (multi-stage)
+# ChronoGraph AI — Backend Dockerfile (Multi-stage Venv)
 # ============================================================
 
-# ── Stage 1: Dependency builder ──────────────────────────────
+# ── Stage 1: Build dependencies ──────────────────────────────
 FROM python:3.11-slim AS builder
 
 WORKDIR /build
@@ -15,27 +15,32 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python deps into a separate prefix (for clean copy)
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install Python deps
 COPY requirements.txt .
 RUN pip install --upgrade pip && \
-    pip install --prefix=/install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt
 
-# Download spaCy model
-RUN /install/bin/python -m spacy download en_core_web_sm
+# Download spaCy model inside venv
+RUN python -m spacy download en_core_web_sm
 
 # ── Stage 2: Runtime image ────────────────────────────────────
 FROM python:3.11-slim AS runtime
 
 WORKDIR /app
 
-# Runtime system deps only
+# Runtime system deps
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy installed packages and spaCy model
-COPY --from=builder /install /usr/local
+# Copy virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application code
 COPY backend/ ./backend/

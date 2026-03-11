@@ -1,224 +1,138 @@
-# ChronoGraph AI
+# ChronoGraph AI: Autonomous GraphRAG Intelligence Platform
 
-> **Scalable GraphRAG Knowledge Intelligence Platform**
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+[![Stack](https://img.shields.io/badge/Stack-Full--Reasoning-orange.svg)]()
 
-ChronoGraph AI transforms large document collections into an interactive knowledge graph with AI reasoning capabilities. Upload PDFs, explore entity relationships, discover topic clusters, and ask natural-language questions — all with full citation support.
-
----
-
-## Architecture
-
-```
-Document Upload → Text Extraction → Semantic Chunking → Embeddings
-       ↓                                                     ↓
-Entity Extraction → Knowledge Graph → Community Detection  FAISS Vector Store
-       ↓                   ↓                                     ↓
-Relationship Extraction  Graph Summaries          GraphRAG Hybrid Retrieval
-                                                         ↓
-                                              Ollama LLM (llama3.2)
-                                                         ↓
-                                          Interactive Graph Visualization
-```
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Backend API | FastAPI + Python 3.11 |
-| Embeddings | SentenceTransformers (`all-MiniLM-L6-v2`) |
-| Vector Store | FAISS (CPU) |
-| Topic Modeling | BERTopic + UMAP + HDBSCAN |
-| NLP / NER | spaCy (`en_core_web_sm`) |
-| Knowledge Graph | NetworkX |
-| Graph Clustering | python-louvain (Louvain algorithm) |
-| LLM | Ollama (`llama3.2`) — runs locally |
-| Frontend | React + Vite + react-force-graph-3d |
-| Infrastructure | Docker Compose + Nginx |
+**ChronoGraph AI** is an industrial-designed, autonomous research intelligence platform that transforms massive document collections into an interactive Knowledge Graph with temporal reasoning capabilities. It leverages **Hierarchical GraphRAG** (Louvain communities) and a distributed agent architecture to provide deep, cited insights into complex datasets.
 
 ---
 
-## Quick Start
+## 🏗️ System Architecture
 
-### Prerequisites
-- Docker 20+ with Docker Compose
-- 8GB RAM minimum (16GB recommended for large documents)
-- Ollama running locally OR use the bundled Docker container
+```mermaid
+graph TD
+    subgraph "Ingestion Layer"
+        DOCS[Documents: PDF/Docx/Txt] --> EXTRACT[Document Extractor]
+        EXTRACT --> CHUNKER[Semantic Chunker]
+    end
 
-### 1. Clone and configure
+    subgraph "Reasoning Stack"
+        CHUNKER --> EMBED[Sentence Embedder]
+        EMBED --> FAISS[(FAISS Vector Store)]
+        
+        CHUNKER --> NER[Entity Extraction: spaCy]
+        NER --> NEO4J[(Neo4j Knowledge Graph)]
+        
+        NEO4J --> LOUVAIN[Louvain Community Detection]
+        LOUVAIN --> SUMM[Graph Summarization]
+    end
 
+    subgraph "Autonomous Agents (Celery Beat)"
+        AG_DISC[Discovery Agent]
+        AG_TREND[Trend Detection]
+        AG_REPORT[Auto-Report Agent]
+    end
+
+    subgraph "Observability"
+        PROM[(Prometheus Metrics)]
+        GRAF[Grafana Dashboard]
+    end
+
+    subgraph "Delivery"
+        FAISS & SUMM & NEO4J --> RAG[GraphRAG Hybrid Retriever]
+        RAG --> LLM[Ollama: Llama3]
+        LLM --> UI[Interactive 3D Graph UI]
+    end
+```
+
+---
+
+## 🚀 Key Features
+
+### 1. Hierarchical GraphRAG
+Unlike flat vector search, ChronoGraph partitions the knowledge graph into **Louvain clusters**. This enables global semantic reasoning — the system "understands" the big picture by synthesizing community-level summaries.
+
+### 2. Temporal Knowledge Memory
+- **Chronological Topology**: Tracks when entities first appeared and how relationships evolve over time.
+- **Timeline Discovery**: Navigate through the evolution of research topics using the interactive timeline slider.
+
+### 3. Autonomous Research Agents
+Six background agents powered by **Celery Beat** proactively scan feeds, detect emerging trends, and generate intelligence reports without user intervention.
+
+### 4. Enterprise Observability
+Full-stack monitoring via **Prometheus** and **Grafana**. Track ingestion throughput, agent discoveries, and LLM reasoning latency in real-time.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Core**: Python 3.11, FastAPI, Celery
+- **Intelligence**: spaCy (NER), SentenceTransformers (Embeddings), FAISS (Vector Store)
+- **Database**: Neo4j (Graph), PostgreSQL (Metadata), Redis (Task Queue/Cache)
+- **Frontend**: React + Vite, Three.js (Graph Visualization)
+- **Monitoring**: Prometheus, Grafana
+- **Inference**: Ollama (Llama 3)
+
+---
+
+## ⚡ Quick Start (Production Run)
+
+### 1. Clone & Initialize
 ```bash
-git clone <repo-url>
-cd "ChronoGraph AI"
+git clone https://github.com/rajveer100704/ChronoGraph-AI.git
+cd ChronoGraph-AI
 cp .env.example .env
-# Edit .env if needed (defaults work for local Docker run)
 ```
 
-### 2. Start with Docker Compose
-
+### 2. Deploy the Stack
+The entire platform is containerized. Run one command to launch all 10 services:
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
-This starts:
-- `backend` — FastAPI on port 8000
-- `frontend` — React UI on port 3000
-- `nginx` — Reverse proxy on port 80
-- `ollama` — Local LLM server on port 11434
-
-### 3. Pull the LLM model (first run only)
-
+### 3. Initialize the Reasoning Model (First Run)
+Pull the default LLM into the Ollama container:
 ```bash
-docker exec chronograph_ollama ollama pull llama3.2
+docker exec -it chronograph_ollama ollama pull llama3
 ```
 
-### 4. Open the UI
-
-Navigate to **http://localhost** (or http://localhost:3000)
+### 4. Access the Platform
+- **Main UI**: `http://localhost:3002`
+- **API Docs (Swagger)**: `http://localhost:8000/docs`
+- **Monitoring (Grafana)**: `http://localhost:3001` (Pass: admin)
+- **Graph Browser**: `http://localhost:7474`
 
 ---
 
-## Local Development (without Docker)
+## 📂 Project Structure
 
-### Backend
-
-```bash
-# Create virtual environment
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-# source .venv/bin/activate     # Linux/Mac
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Download spaCy model
-python -m spacy download en_core_web_sm
-
-# Copy and edit env
-cp .env.example .env
-
-# Start the API server
-uvicorn backend.api.main:app --reload --port 8000
-```
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-# Visit http://localhost:5173
-```
-
----
-
-## API Reference
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/health` | Liveness probe |
-| `POST` | `/upload` | Upload a document (PDF/DOCX/TXT) |
-| `POST` | `/query` | Ask a question (GraphRAG + Ollama) |
-| `GET` | `/graph` | Get full knowledge graph JSON |
-| `GET` | `/topics` | Get topic clusters |
-
-### Upload a document
-
-```bash
-curl -X POST http://localhost:8000/upload \
-  -F "file=@yourfile.pdf"
-```
-
-### Query the knowledge base
-
-```bash
-curl -X POST http://localhost:8000/query \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What are the main entities in the documents?"}'
-```
-
----
-
-## Running Tests
-
-```bash
-# Activate venv first
-.venv\Scripts\activate
-
-# Run all tests
-pytest tests/ -v
-
-# Run Phase 0 validation only
-pytest tests/test_phase0_environment.py -v
-
-# Run environment validation script
-python tests/validate_environment.py
-```
-
----
-
-## Supported File Types
-
-| Extension | Format |
-|-----------|--------|
-| `.pdf` | PDF documents |
-| `.docx` | Word documents |
-| `.txt` | Plain text files |
-
-**Maximum file size:** 50 MB per upload
-
----
-
-## Project Structure
-
-```
-ChronoGraph AI/
+```text
+ChronoGraph-AI/
 ├── backend/
-│   ├── config.py               # Settings & env vars
-│   ├── ingestion/              # Document extraction
-│   ├── chunking/               # Semantic chunking
-│   ├── embeddings/             # SentenceTransformers
-│   ├── vector_store/           # FAISS index
-│   ├── entity_graph/           # NER + relationship extraction + graph
-│   ├── topic_model/            # BERTopic
-│   ├── rag_engine/             # GraphRAG retrieval + Ollama
-│   └── api/                    # FastAPI routes
-├── frontend/                   # React + Vite app
-├── infrastructure/
-│   ├── docker/                 # Dockerfiles
-│   └── deployment/             # Nginx config
-├── tests/                      # All test files
-├── docs/                       # Documentation
-├── docker-compose.yml
-├── requirements.txt
-└── .env.example
+│   ├── agents/          # Autonomous logic units
+│   ├── api/             # FastAPI core & Business logic
+│   ├── entity_graph/    # Neo4j & Community Detection
+│   ├── rag_engine/      # Hybrid Retrieval & LLM logic
+│   ├── workers/         # Celery task definitions
+│   └── cache/           # Redis Graph Caching
+├── frontend/            # React + Force-Graph-3D
+├── infrastructure/      # Multi-stage Dockerfiles & Nginx
+├── tests/               # E2E & Unit verification suite
+├── docker-compose.yml   # Production orchestration
+└── .env.example         # Template environment
 ```
 
 ---
 
-## Development Phases
-
-| Phase | Description | Status |
-|-------|-------------|--------|
-| 0 | Environment Setup | ✅ Complete |
-| 1 | Document Ingestion | 🔄 Next |
-| 2 | Semantic Chunking | ⏳ Pending |
-| 3 | Embedding Generation | ⏳ Pending |
-| 4 | Vector Search | ⏳ Pending |
-| 5 | Topic Modeling | ⏳ Pending |
-| 6 | Entity Extraction | ⏳ Pending |
-| 7 | Relationship Extraction | ⏳ Pending |
-| 8 | Knowledge Graph | ⏳ Pending |
-| 9 | Community Detection | ⏳ Pending |
-| 10 | Graph Summarization | ⏳ Pending |
-| 11 | GraphRAG Retrieval | ⏳ Pending |
-| 12 | FastAPI Backend | ⏳ Pending |
-| 13 | Graph Visualization | ⏳ Pending |
-| 14 | AI Chat Interface | ⏳ Pending |
-| 15 | Performance Optimization | ⏳ Pending |
-| 16 | Production Deployment | ⏳ Pending |
+## 🛡️ License
+Distributed under the **MIT License**. See `LICENSE` for more information.
 
 ---
 
-## License
-
-MIT License — see `LICENSE` for details.
+## 🤝 Contributing
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request

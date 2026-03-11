@@ -1,0 +1,38 @@
+# ChronoGraph AI — Enterprise Upgrade Checklist
+
+## Phase A: Neo4j Integration (Production Graph)
+- [ ] Update [docker-compose.yml](file:///c:/Users/BIT/ChronoGraph%20AI/docker-compose.yml) with Neo4j & Redis
+- [ ] Implement `Neo4jStore` (`backend/graph/neo4j_store.py`)
+- [ ] Sync ingestion pipeline with Neo4j
+- [ ] Unit tests for Neo4j persistence
+
+## Phase B: Community Detection (True GraphRAG)
+- [ ] Implement Louvain algorithm for node clustering
+- [ ] Implement LLM-based community summarization
+- [ ] Update Hybrid Retriever to use community context
+- [ ] Unit tests for communities
+
+## Phase C: Streaming Ingestion (Celery/Redis)
+- [ ] Configure Celery workers
+- [ ] Implement async processing tasks (Extract → Embed → Graph)
+- [ ] Implement status tracking for ingestion
+- [ ] Integration test for async pipeline
+
+## Phase D: Million-Scale Vector Search
+- [ ] Upgrade FAISS to HNSW/IVF index
+- [ ] Implement batch indexing logic
+- [ ] Performance benchmark (100k+ chunks)
+
+## Phase E: Knowledge Exploration UI
+- [ ] Community navigation in React
+- [ ] Highlight reasoning paths on the graph
+- [ ] Advanced entity search and filtering
+
+## Phase F: Research Report Generation
+- [ ] Implement multi-document summarization
+- [ ] PDF/Markdown export for reports
+- [ ] Topic evolution visualization
+
+## Phase G: Evaluation Framework
+- [ ] Implement RAGAS-style metrics (Faithfulness, Relevance)
+- [ ] Automated benchmarking suite
